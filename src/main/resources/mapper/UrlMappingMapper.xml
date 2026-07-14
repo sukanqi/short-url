@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.shorturl.mapper.UrlMappingMapper">
+
+    <!-- ============================================
+         MySQL table structure (run before starting):
+         CREATE DATABASE IF NOT EXISTS short_url
+             DEFAULT CHARACTER SET utf8mb4
+             DEFAULT COLLATE utf8mb4_unicode_ci;
+
+         USE short_url;
+
+         CREATE TABLE IF NOT EXISTS url_mapping (
+             id          BIGINT       NOT NULL PRIMARY KEY COMMENT 'Snowflake ID',
+             short_code  VARCHAR(7)   NOT NULL COMMENT '7-char short code',
+             long_url    TEXT         NOT NULL COMMENT 'Original long URL',
+             created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Creation time',
+             expired_at  DATETIME     NULL     DEFAULT NULL COMMENT 'Expiration time, NULL means never expires',
+             access_count BIGINT      NOT NULL DEFAULT 0 COMMENT 'Access count',
+             UNIQUE KEY uk_short_code (short_code),
+             INDEX idx_expired_at (expired_at)
+         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+         ============================================ -->
+
+    <resultMap id="BaseResultMap" type="com.example.shorturl.entity.UrlMapping">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="short_code" property="shortCode" jdbcType="VARCHAR"/>
+        <result column="long_url" property="longUrl" jdbcType="VARCHAR"/>
+        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="expired_at" property="expiredAt" jdbcType="TIMESTAMP"/>
+        <result column="access_count" property="accessCount" jdbcType="BIGINT"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, short_code, long_url, created_at, expired_at, access_count
+    </sql>
+
+    <insert id="insert" parameterType="com.example.shorturl.entity.UrlMapping">
+        INSERT INTO url_mapping (id, short_code, long_url, created_at, expired_at, access_count)
+        VALUES (#{id, jdbcType=BIGINT},
+                #{shortCode, jdbcType=VARCHAR},
+                #{longUrl, jdbcType=VARCHAR},
+                #{createdAt, jdbcType=TIMESTAMP},
+                #{expiredAt, jdbcType=TIMESTAMP},
+                #{accessCount, jdbcType=BIGINT})
+    </insert>
+
+    <select id="findByShortCode" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM url_mapping
+        WHERE short_code = #{shortCode, jdbcType=VARCHAR}
+    </select>
+
+    <select id="findExpiredUrls" resultMap="BaseResultMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM url_mapping
+        WHERE expired_at IS NOT NULL
+          AND expired_at &lt; #{now, jdbcType=TIMESTAMP}
+    </select>
+
+    <delete id="deleteById">
+        DELETE FROM url_mapping
+        WHERE id = #{id, jdbcType=BIGINT}
+    </delete>
+
+    <update id="incrementAccessCount">
+        UPDATE url_mapping
+        SET access_count = access_count + 1
+        WHERE id = #{id, jdbcType=BIGINT}
+    </update>
+
+    <select id="findAllShortCodes" resultType="java.lang.String">
+        SELECT short_code
+        FROM url_mapping
+    </select>
+
+</mapper>
